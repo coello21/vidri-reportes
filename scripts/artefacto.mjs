@@ -16,11 +16,11 @@ const juntar = (h) => h
   .replace(/<script[^>]*src="\.\.\/nube\/reporte\.js"[^>]*><\/script>/, '');
 
 mkdirSync('dist-artefacto', { recursive: true });
-sh('npx vite build --config vite.copia.config.ts --mode copia --logLevel error', { PAGINA: 'app', XLSX_CDN: '1' });
+sh('npx vite build --config vite.copia.config.ts --mode copia --logLevel error', { PAGINA: 'app', XLSX_CDN: '1', VITE_RADAR2: process.env.RADAR2 || '' });
 sh('node scripts/plantilla.mjs', { PAGINA: 'app', SALIDA: 'dist-artefacto/.copia.html' });
 const copia = juntar(readFileSync('dist-artefacto/.copia.html', 'utf8'));
 
-sh('npx vite build --config vite.copia.config.ts --mode artefacto --logLevel error', { PAGINA: 'app', XLSX_CDN: '1' });
+sh('npx vite build --config vite.copia.config.ts --mode artefacto --logLevel error', { PAGINA: 'app', XLSX_CDN: '1', VITE_RADAR2: process.env.RADAR2 || '' });
 sh('node scripts/plantilla.mjs', { PAGINA: 'app', SALIDA: 'dist-artefacto/.artefacto.html' });
 let html = juntar(readFileSync('dist-artefacto/.artefacto.html', 'utf8'));
 if (/\.\.\/nube\//.test(html) || /\.\.\/nube\//.test(copia)) throw new Error('quedó un archivo de ../nube sin juntar');

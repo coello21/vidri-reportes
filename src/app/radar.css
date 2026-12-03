@@ -742,3 +742,12 @@ html[data-theme="dark"] table.hm thead th,html[data-theme="dark"] table.hm tr.hm
 .kpi.aparte{border-style:dashed!important}
 .kpi.aparte[hidden]{display:none!important}
 @media (max-width:900px){.kpis.k5{grid-template-columns:repeat(2,1fr)!important}}
+
+/* Radar del artefacto (RADAR2): selector como el de Productividad */
+.per2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.per2-g{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.per2 button{min-height:36px;padding:0 12px;border:1px solid var(--line);background:#fff;color:inherit;font:13px var(--mono,ui-monospace,monospace);border-radius:4px;cursor:pointer}
+.per2 button[aria-pressed="true"]{background:#1F3A5F;border-color:#1F3A5F;color:#fff}
+.per2 button:disabled{opacity:.4;cursor:default}
+.per2 select{min-height:36px;min-width:84px;font:13px var(--mono,ui-monospace,monospace);border:1px solid var(--line);border-radius:4px;background:#fff}
+.per2 .lb{font:13px var(--mono,ui-monospace,monospace);letter-spacing:1.4px;text-transform:uppercase;color:var(--mut,#6D6E70);margin-left:4px}

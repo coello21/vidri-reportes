@@ -13,11 +13,15 @@ import { aviso } from './ui/avisos';
 import { clavePedido, esViejo } from '../core/pedidos/catalogos';
 import { descargarHtml, plantillaEnLinea, plantillaPropia, plantillaIncrustada, guardarPropia, leerB64, textoCopia, type DatosCopia } from './compartir';
 import { usarGuardado } from './ui/avisos';
+import { selectorPeriodo } from './periodo';
 
 /** true en el HTML que se comparte (se arma con `vite build --mode copia`): sin base de datos ni inicio de sesión. */
 const COPIA = import.meta.env.MODE === 'copia';
 /** true en el Radar publicado como artefacto de Claude (`--mode artefacto`): lee Supabase por el conector, solo lectura. */
 const ARTEFACTO = import.meta.env.MODE === 'artefacto';
+/** Radar del artefacto nuevo (RADAR2=1 al armar el artefacto y su copia): selector Día/Semana/Mes, sin Pedidos CD,
+ * sin la tarjeta de fill rate, «Negados vs Preparados», «Negados por preparador» ni el Ranking 3. */
+const RADAR2 = import.meta.env.VITE_RADAR2 === '1';
 
 /** Estado de la aplicación: los mismos módulos que ya están probados contra el tablero original. */
 export interface App {
@@ -32,7 +36,8 @@ const PESTANAS = ['resumen', 'top', 'pedidos'] as const;
 type Pestana = typeof PESTANAS[number];
 
 function ponerPestana(app: App, t: string) {
-  const p: Pestana = (PESTANAS as readonly string[]).includes(t) ? t as Pestana : 'resumen';
+  let p: Pestana = (PESTANAS as readonly string[]).includes(t) ? t as Pestana : 'resumen';
+  if (RADAR2 && p === 'pedidos') p = 'resumen';
   document.querySelectorAll<HTMLElement>('#vxNav a').forEach((a) => a.classList.toggle('on', a.dataset.tab === p));
   PESTANAS.forEach((x) => { $('tab-' + x).hidden = x !== p; });
   const radar = p !== 'pedidos';
@@ -80,6 +85,13 @@ function montar(E: { history?: DatosCopia['history']; store?: ConstructorParamet
   document.getElementById('acceso')?.remove();
   ponerPestana(app, (location.hash || '').slice(1));
   conectarPestanas(app);
+  if (RADAR2) {
+    document.body.classList.add('r2');
+    ['kpiB2BCard', 'negPrepCard', 'prepResCard', 'pedShareBtn'].forEach((id) => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    const r3 = document.getElementById('vxR2')?.closest<HTMLElement>('.chart'); if (r3) r3.style.display = 'none';
+    document.querySelector<HTMLElement>('#vxNav a[data-tab="pedidos"]')?.remove();
+    selectorPeriodo(app.resumen, radar);
+  }
   app.resumen.iniciar();
   // Descargar HTML (en la página y en la copia)
   const plantilla = COPIA ? plantillaPropia : ARTEFACTO ? plantillaIncrustada : plantillaEnLinea;
