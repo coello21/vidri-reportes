@@ -32,7 +32,7 @@ export function selectorPeriodo(resumen: Resumen, radar: RadarNegados) {
     '<select aria-label="Año"></select></div>' +
     '<div class="per2-g"><button type="button" class="ant" aria-label="Periodo anterior">‹</button><button type="button" class="sig" aria-label="Periodo siguiente">›</button><span class="lb">—</span></div>';
   const viejo = document.querySelector<HTMLElement>('.period');
-  if (viejo) { viejo.hidden = true; viejo.insertAdjacentElement('afterend', bar); } else document.body.prepend(bar);
+  if (viejo) { viejo.removeAttribute('data-show'); viejo.hidden = true; viejo.style.display = 'none'; viejo.insertAdjacentElement('afterend', bar); } // al cambiar de pestaña no vuelve a salir else document.body.prepend(bar);
   const sel = bar.querySelector('select') as HTMLSelectElement;
   const ant = bar.querySelector('.ant') as HTMLButtonElement, sig = bar.querySelector('.sig') as HTMLButtonElement, lb = bar.querySelector('.lb') as HTMLElement;
 
