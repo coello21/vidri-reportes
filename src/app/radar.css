@@ -774,3 +774,13 @@ html[data-theme="dark"] table.hm thead th,html[data-theme="dark"] table.hm tr.hm
 .r2-tb{width:100%;font-size:12px;border-collapse:collapse}.r2-tb td{padding:5px 0;border-bottom:1px solid var(--line,#e5e3dc)}
 .r2-tb th{font-weight:400;color:var(--ink-muted,#6D6E70);text-align:left;padding:0 0 4px}.r2-tb .r{text-align:right}
 @media (max-width:720px){.r2-k,.r2-g2,.r2-g2.r2-eq{grid-template-columns:1fr}.r2-br{grid-template-columns:140px 1fr 46px}}
+.r2-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.r2-dl{font:12px var(--font-body,inherit);border:1px solid var(--line,#e5e3dc);background:#fff;border-radius:6px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.r2-dl:hover{background:#F4F3EF}
+.r2-card{border:1px solid var(--line,#e5e3dc)!important;border-radius:12px!important;padding:12px 14px!important;background:#fff!important;box-shadow:none!important}
+.r2-card h3{font:500 14px/1.4 var(--font-body,inherit)!important;margin:0 0 8px!important;letter-spacing:0!important;text-transform:none!important}
+.r2-card .q:empty{display:none}
+.r2-card table.hm{font-family:var(--font-body,inherit);font-size:12px}
+.r2-card table.hm th{font-family:var(--font-body,inherit);text-transform:none;letter-spacing:0}
+.r2-fija{position:sticky;top:0;z-index:40;background:#fff}
+.vxf-calc details summary{cursor:pointer;font-weight:500}

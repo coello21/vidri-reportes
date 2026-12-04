@@ -13,6 +13,9 @@ import type { DiaResumen } from '../core/negados/tipos';
 import { $, esc, fmtInt, fmtPct, fmtDateShort, fechaLarga, cCambio, tCambio, esDiaCambio } from './ui/formato';
 import { barrasApiladas, tendenciaSobrePuntos, globoEnPuntos } from './ui/graficos';
 
+/** Radar del artefacto nuevo (RADAR2): títulos y colores del diseño del 4-dic. */
+const R2 = import.meta.env.VITE_RADAR2 === '1';
+
 type ClaveOrden = 'name' | 'solicitado' | 'preparados' | 'negados' | 'fillRate';
 type FilaPrep = PreparadorVista;
 
@@ -354,7 +357,7 @@ export class Resumen {
     const dia = (d: string) => this.radar.history[d] as DiaResumen | undefined;
     const leg = document.querySelector<HTMLElement>('#vxMotCard .leg');
     if (leg && !leg.dataset.orig) leg.dataset.orig = leg.innerHTML;
-    $('vxMotT').textContent = 'Negados por motivo · últimos 7 días';
+    $('vxMotT').textContent = R2 ? 'Negados por motivo' : 'Negados por motivo · últimos 7 días';
     const MD = d7.map((d) => this.motDia(d));
     if (MD.some((x) => x?.n)) {
       // Mapa de calor: un renglón por motivo registrado y una columna por día; más oscuro = más negadas de ese motivo
@@ -374,14 +377,14 @@ export class Resumen {
       // colores Vidri: de blanco a rojo según el % del día
       const celda = (v: number, i: number) => {
         const d = d7[i], t = totDia[i], p = t ? v / t : 0, a = v ? Math.round(6 + Math.min(1, p / 0.5) * 74) : 0;
-        return '<td class="r' + (d === sel ? ' sel' : '') + '"' + (v ? ' style="background:color-mix(in srgb,#E0262B ' + a + '%,var(--surface))' + (a > 48 ? ';color:#fff' : '') + '"' : '') + '>' +
+        return '<td class="r' + (d === sel ? ' sel' : '') + '"' + (v ? ' style="background:color-mix(in srgb,' + (R2 ? '#D85A30' : '#E0262B') + ' ' + a + '%,' + (R2 ? '#fff' : 'var(--surface)') + ')' + (a > 48 ? ';color:#fff' : '') + '"' : '') + '>' +
           (v ? '<b>' + (t ? fmtPct(v / t * 100) : '—') + '</b> <span>(' + fmtInt(v) + ')</span>' : '·') + '</td>';
       };
       el.innerHTML = '<div class="tablescroll"><table class="hm"><thead><tr><th>Motivo</th>' + th + '</tr></thead><tbody>' +
         filas.map((f) => '<tr><td class="mo">' + esc(f.name) + '</td>' + f.vals.map((v, i) => celda(v, i)).join('') + '</tr>').join('') +
         '<tr class="hmt"><td>Total negadas</td>' + totDia.map((v, i) => '<td class="r' + (d7[i] === sel ? ' sel' : '') + '"><b>' + (v ? '100%' : '—') + '</b> <span>(' + fmtInt(v) + ')</span></td>').join('') + '</tr></tbody></table></div>';
       el.querySelectorAll<HTMLElement>('th[data-i]').forEach((h) => h.addEventListener('click', () => { const d = d7[+h.dataset.i!]; this.elegir(d, d); }));
-      $('vxMotQ').textContent = '% de las negadas de cada día por motivo (cada columna suma 100 %) y, entre paréntesis, las líneas. Más rojo = mayor %.';
+      $('vxMotQ').textContent = R2 ? '' : '% de las negadas de cada día por motivo (cada columna suma 100 %) y, entre paréntesis, las líneas. Más rojo = mayor %.';
       if (leg) leg.style.display = 'none';
       return;
     }

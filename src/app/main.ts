@@ -243,7 +243,7 @@ async function arrancarArtefacto() {
       aviso('err', 'No se pudieron leer los pedidos: ' + ((e as Error)?.message || 'error') + '. Recarga la página.', 30000);
     }).finally(() => document.body.classList.remove('esq-ped'));
   } else document.body.classList.remove('esq-ped');
-  const u = document.getElementById('usuario'); if (u) u.textContent = 'Supabase';
+  const u = document.getElementById('usuario'); if (u && !RADAR2) u.textContent = 'Supabase';
   completarDespues(app);
 }
 
