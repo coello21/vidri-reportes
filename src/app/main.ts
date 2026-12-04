@@ -14,6 +14,7 @@ import { clavePedido, esViejo } from '../core/pedidos/catalogos';
 import { descargarHtml, plantillaEnLinea, plantillaPropia, plantillaIncrustada, guardarPropia, leerB64, textoCopia, type DatosCopia } from './compartir';
 import { usarGuardado } from './ui/avisos';
 import { selectorPeriodo } from './periodo';
+import { montarR2 } from './r2';
 
 /** true en el HTML que se comparte (se arma con `vite build --mode copia`): sin base de datos ni inicio de sesión. */
 const COPIA = import.meta.env.MODE === 'copia';
@@ -90,7 +91,7 @@ function montar(E: { history?: DatosCopia['history']; store?: ConstructorParamet
     ['kpiB2BCard', 'negPrepCard', 'prepResCard', 'pedShareBtn'].forEach((id) => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
     const r3 = document.getElementById('vxR2')?.closest<HTMLElement>('.chart'); if (r3) r3.style.display = 'none';
     document.querySelector<HTMLElement>('#vxNav a[data-tab="pedidos"]')?.remove();
-    selectorPeriodo(app.resumen, radar);
+    montarR2(app.resumen, radar, selectorPeriodo(app.resumen, radar));
   }
   app.resumen.iniciar();
   // Descargar HTML (en la página y en la copia)

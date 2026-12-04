@@ -751,3 +751,26 @@ html[data-theme="dark"] table.hm thead th,html[data-theme="dark"] table.hm tr.hm
 .per2 button:disabled{opacity:.4;cursor:default}
 .per2 select{min-height:36px;min-width:84px;font:13px var(--mono,ui-monospace,monospace);border:1px solid var(--line);border-radius:4px;background:#fff}
 .per2 .lb{font:13px var(--mono,ui-monospace,monospace);letter-spacing:1.4px;text-transform:uppercase;color:var(--mut,#6D6E70);margin-left:4px}
+/* Radar del artefacto (RADAR2): parte de arriba, diseño del 4-dic */
+#r2top{margin:14px 0 22px}
+.r2-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.r2-kc{background:#F4F3EF;border-radius:8px;padding:12px 14px}
+.r2-kl{font-size:12px;color:var(--ink-muted,#6D6E70)}
+.r2-kv{font-size:26px;font-weight:500;color:var(--ink,#1a1a1a)}
+.r2-ks{font-size:12px;color:var(--ink-muted,#6D6E70);min-height:16px}
+.r2-ok{color:#3B6D11}.r2-mal{color:#A32D2D}
+.r2-g2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.r2-g2.r2-eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.r2-cd{border:1px solid var(--line,#e5e3dc);border-radius:12px;padding:12px 14px;background:#fff}
+.r2-ct{font-size:14px;font-weight:500;margin:0 0 8px}.r2-ct span{font-weight:400;font-size:12px;color:var(--ink-muted,#6D6E70)}
+.r2-br{display:grid;grid-template-columns:190px 1fr 52px;align-items:center;gap:8px;font-size:12px;margin:6px 0}
+.r2-br .r{text-align:right}
+.r2-bt{height:12px;background:#F1EFE8;border-radius:3px}.r2-bf{height:12px;border-radius:3px;background:#D85A30}.r2-bf.g{background:#888780}
+.r2-col{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:6px}
+.r2-c{flex:1;min-width:0;text-align:center;font-size:11px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.r2-cv{white-space:nowrap}
+.r2-cb{background:#F0997B;border-radius:3px 3px 0 0}.r2-cb.on{background:#D85A30}.r2-cb.pa{opacity:.45}
+.r2-cl{color:var(--ink-muted,#6D6E70);white-space:nowrap;margin-top:2px}.r2-cl.cb{color:#E0262B}
+.r2-tb{width:100%;font-size:12px;border-collapse:collapse}.r2-tb td{padding:5px 0;border-bottom:1px solid var(--line,#e5e3dc)}
+.r2-tb th{font-weight:400;color:var(--ink-muted,#6D6E70);text-align:left;padding:0 0 4px}.r2-tb .r{text-align:right}
+@media (max-width:720px){.r2-k,.r2-g2,.r2-g2.r2-eq{grid-template-columns:1fr}.r2-br{grid-template-columns:140px 1fr 46px}}

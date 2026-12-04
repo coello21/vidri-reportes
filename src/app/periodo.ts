@@ -23,7 +23,7 @@ function etiqueta(t: Tipo, p: string): string {
   return 'semana ' + d.getUTCDate() + (m1 !== m2 ? ' de ' + m1 : '') + ' – ' + e.getUTCDate() + ' de ' + m2;
 }
 
-export function selectorPeriodo(resumen: Resumen, radar: RadarNegados) {
+export function selectorPeriodo(resumen: Resumen, radar: RadarNegados): { tipo: () => Tipo; anterior: () => [string, string] | null } {
   let tipo: Tipo = 'dia';
   const bar = document.createElement('div');
   bar.className = 'per2';
@@ -68,4 +68,13 @@ export function selectorPeriodo(resumen: Resumen, radar: RadarNegados) {
   const prev = resumen.alCambiar;
   resumen.alCambiar = (vm) => { prev?.(vm); pintar(); };
   pintar();
+  return {
+    tipo: () => tipo,
+    /** primer y último día con datos del periodo anterior al elegido (mismo tipo) */
+    anterior: () => {
+      const M = periodos(), L = [...M.keys()].sort(), p = actual(), i = p ? L.indexOf(p) : -1;
+      const ds = i > 0 ? M.get(L[i - 1]) : null;
+      return ds && ds.length ? [ds[0], ds[ds.length - 1]] : null;
+    },
+  };
 }

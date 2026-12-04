@@ -212,9 +212,9 @@ export class Resumen {
    * cuenta una sola vez, el primer día que se negó (si se vuelve a negar en los días siguientes no suma otra vez).
    * Días sin detalle por línea: los motivos tal como se guardaron; lo que no tiene motivo va como "Sin dato".
    */
-  private renderMotDona(vm: VistaAgregada) {
-    const el = $('motDona'), H = this.radar.history, dias = this.radar.diasEnRango(vm.rangeFrom, vm.rangeTo);
-    const cuenta: Record<string, number> = {};
+  /** Negadas por motivo de unos días con la regla de la dona; sd = negadas sin detalle de motivo. */
+  motivosRango(dias: string[]): { cuenta: Record<string, number>; sd: number } {
+    const H = this.radar.history, cuenta: Record<string, number> = {};
     let sd = 0;
     for (const d of dias) {
       const h = H[d] as DiaResumen | undefined;
@@ -223,6 +223,12 @@ export class Resumen {
       if (mo) for (const k in mo.m) cuenta[k] = (cuenta[k] || 0) + mo.m[k];
       sd += Math.max(0, (h.meta.totalNegados || 0) - (mo ? mo.n : 0));
     }
+    return { cuenta, sd };
+  }
+
+  private renderMotDona(vm: VistaAgregada) {
+    const el = $('motDona');
+    const { cuenta, sd } = this.motivosRango(this.radar.diasEnRango(vm.rangeFrom, vm.rangeTo));
     const filas = Object.keys(cuenta).filter((k) => cuenta[k] > 0).map((k) => ({ name: motLabel(k), color: motColor(k), v: cuenta[k] }));
     filas.sort((a, b) => b.v - a.v);
     if (sd) filas.push({ name: 'Sin dato (antes del registro)', color: '#D9D4CA', v: sd });
