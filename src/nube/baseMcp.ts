@@ -14,6 +14,17 @@ export const SERVIDOR = 'Supabase';
 const LIMITE = 150_000;
 /** Radar del artefacto nuevo: sin prepSkus (solo servía para el Excel de «Negados por preparador», que no va). */
 const SIN_PREP = import.meta.env.VITE_RADAR2 === '1';
+/** Leer de radar_z (copia comprimida que guarda el pipeline) en vez de radar_dias/radar_store: mismos datos, ~6 veces menos consultas. */
+const Z = SIN_PREP;
+
+const sigDia = (f: string) => { const d = new Date(f + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+/** gzip + base64 → objeto (lo mismo que guardó el pipeline con json.dumps). */
+async function descomprimir(b64: string): Promise<unknown> {
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const txt = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return JSON.parse(txt);
+}
 
 interface Mcp { callTool(server: string, tool: string, input?: unknown, opc?: unknown): Promise<{ payload?: unknown; content?: { type: string; text?: string }[] }> }
 
@@ -46,7 +57,37 @@ export class BaseMcp implements BaseDatos {
     }, 5, 3000); // el conector limita las consultas por minuto: espera 3, 6, 12 y 24 s
   }
 
+  /** radar_z: la copia comprimida que guarda el pipeline (mismos datos). Lee las claves pedidas en trozos y las descomprime. */
+  private async leerZ(donde: string): Promise<Map<string, unknown>> {
+    const ls = (await this.sql('select clave, bytes from radar_z where ' + donde + ' order by clave')).map((r) => ({ c: String(r.clave), b: Number(r.bytes || 0) }));
+    const grupos: string[][] = [];
+    let g: string[] = [], tot = 0;
+    for (const { c, b } of ls) { if (tot + b > LIMITE && g.length) { grupos.push(g); g = []; tot = 0; } g.push(c); tot += b; }
+    if (g.length) grupos.push(g);
+    const partes = new Map<string, string>();
+    (await enParalelo(grupos.map((gr) => async () => this.sql('select clave, z from radar_z where clave in (' + gr.map(txt).join(',') + ')')), 2))
+      .flat().forEach((r) => partes.set(String(r.clave), String(r.z)));
+    const bases = new Map<string, string[]>();
+    for (const { c } of ls) { const [base, i] = c.split('#'); const a = bases.get(base) || []; a[Number(i)] = partes.get(c) || ''; bases.set(base, a); }
+    const out = new Map<string, unknown>();
+    for (const [base, a] of bases) out.set(base, await descomprimir(a.join('')));
+    return out;
+  }
+
   async leerDias(desde: string, progreso?: Progreso, antesDe?: string) {
+    if (!Z) return this.leerDiasDirecto(desde, progreso, antesDe);
+    const w = 'fecha >= ' + txt(desde) + (antesDe ? ' and fecha < ' + txt(antesDe) : '');
+    // días cuya copia comprimida no está al día (otro «actualizado»): esos se leen directo de radar_dias
+    const viejos = (await this.sql("select d.fecha::text f from radar_dias d where " + w + " and not exists (select 1 from radar_z z where z.clave = 'dia/' || d.fecha::text || '#0' and z.origen = d.actualizado)")).map((r) => String(r.f));
+    const M = await this.leerZ("clave >= " + txt('dia/' + desde) + (antesDe ? ' and clave < ' + txt('dia/' + antesDe) : " and clave < 'dia/9'"));
+    progreso?.('Negados por día', 100);
+    const out: { fecha: string; data: Dia }[] = [];
+    for (const [base, data] of M) { const f = base.slice(4); if (!viejos.includes(f)) out.push({ fecha: f, data: data as Dia }); }
+    for (const f of viejos) { const r = await this.leerDiasDirecto(f, undefined, sigDia(f)); out.push(...r); }
+    return out.sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
+  }
+
+  async leerDiasDirecto(desde: string, progreso?: Progreso, antesDe?: string) {
     const w = 'fecha >= ' + txt(desde) + (antesDe ? ' and fecha < ' + txt(antesDe) : '');
     const D = SIN_PREP ? "(data - 'prepSkus')" : 'data';
     const fechas = (await this.sql('select fecha::text f, octet_length(' + D + '::text) b from radar_dias where ' + w + ' order by fecha')).map((r) => ({ f: String(r.f), b: Number(r.b || 0) }));
@@ -129,6 +170,21 @@ export class BaseMcp implements BaseDatos {
   }
 
   async leerStore(claves?: string[]) {
+    if (Z) {
+      // copia comprimida al día (mismo «actualizado» que radar_store): «store/lig» al abrir; con el resto, todo el catálogo
+      const ok = (await this.sql("select 1 from radar_store s join radar_z z on z.clave = 'store/lig#0' and z.origen = s.actualizado join radar_z r on r.clave = 'store/resto#0' and r.origen = s.actualizado where s.id = 1")).length > 0;
+      if (ok) {
+        const ligero = claves && claves.length > 0;
+        const M = await this.leerZ(ligero ? "clave like 'store/lig#%'" : "clave like 'store/%'");
+        const o: Record<string, unknown> = { ...((M.get('store/resto') as object) || {}), ...((M.get('store/lig') as object) || {}) };
+        if (ligero) for (const k of Object.keys(o)) if (!claves!.includes(k)) delete o[k];
+        return Object.keys(o).length ? (o as Partial<StoreRadar>) : null;
+      }
+    }
+    return this.leerStoreDirecto(claves);
+  }
+
+  async leerStoreDirecto(claves?: string[]) {
     const ks = claves && claves.length ? claves : (await this.sql('select jsonb_object_keys(data) k from radar_store where id = 1')).map((r) => String(r.k));
     const o: Record<string, unknown> = {};
     const vals = await enParalelo(ks.map((k) => async () => [k, await this.parteStore(k)] as const), 3);
@@ -137,6 +193,7 @@ export class BaseMcp implements BaseDatos {
   }
 
   async leerPedidos(desdeMin: number, progreso?: Progreso, opc: FiltroPedidos = {}) {
+    if (SIN_PREP) return []; // el Radar del artefacto nuevo no tiene la pestaña Pedidos CD
     let w = 'fecha_min >= ' + num(desdeMin);
     if (opc.antesDeMin != null) w += ' and fecha_min < ' + num(opc.antesDeMin);
     if (opc.sinTerminar) w += " and estado <> 'A'";
