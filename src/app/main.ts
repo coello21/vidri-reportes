@@ -225,7 +225,7 @@ async function arrancarArtefacto() {
   document.body.classList.add('esq', 'esq-ped');
   let datos;
   try {
-    datos = await almacen.leer({ diasRadar: CONFIG.DIAS_RADAR, diasPedidos: CONFIG.DIAS_PEDIDOS, rapido: { dias: 8, pedidos: 16 }, pedidosLuego: true });
+    datos = await almacen.leer({ diasRadar: CONFIG.DIAS_RADAR, diasPedidos: CONFIG.DIAS_PEDIDOS, rapido: { dias: 8, pedidos: 16 }, pedidosLuego: true, sinPedidos: RADAR2 });
   } catch (e) {
     console.error(e);
     const c = (e as { code?: string })?.code || '';

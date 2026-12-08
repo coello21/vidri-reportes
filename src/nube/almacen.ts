@@ -43,6 +43,8 @@ export class Almacen {
   private ligeras: string[] | null = null;
   /** Con `rapido` y `pedidosLuego`: los pedidos de la pestaña, que llegan después de abrir. */
   pedidosLuego: Promise<Pedido[]> | null = null;
+  /** Abierto sin pedidos (`leer` con `sinPedidos`): `completar` tampoco los lee. */
+  private sinPedidos = false;
 
   /**
    * Lee los datos de la base.
@@ -50,14 +52,16 @@ export class Almacen {
    * de pedidos, los de la ventana de la pestaña más los que siguen sin terminar); el resto se lee
    * después con `completar()`. Así la página se abre en segundos.
    */
-  async leer(opc: { diasRadar: number; diasPedidos: number; todo?: boolean; hoy?: Date; rapido?: { dias: number; pedidos: number }; pedidosLuego?: boolean }, progreso?: Progreso): Promise<Datos> {
+  async leer(opc: { diasRadar: number; diasPedidos: number; todo?: boolean; hoy?: Date; rapido?: { dias: number; pedidos: number }; pedidosLuego?: boolean; sinPedidos?: boolean }, progreso?: Progreso): Promise<Datos> {
     const hoy = opc.hoy || new Date();
     const dia = (n: number) => isoLocal(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - n));
     const desde = opc.todo ? '1900-01-01' : dia(opc.diasRadar);
     const corteMin = minutosLocales(hoy) - opc.diasPedidos * 1440;
     const R = opc.rapido && !opc.todo ? opc.rapido : null;
     const dDesde = R ? dia(R.dias) : desde, pDesde = R ? minutosLocales(hoy) - R.pedidos * 1440 : corteMin;
-    const pedidos = R
+    // sin pedidos (Radar de Negados del artefacto: no tiene la pestaña Pedidos CD): no se descargan
+    this.sinPedidos = !!opc.sinPedidos;
+    const pedidos = opc.sinPedidos ? Promise.resolve([] as FilaPedido[]) : R
       ? Promise.all([
         this.base.leerPedidos(pDesde, progreso),
         this.base.leerPedidos(corteMin, undefined, { antesDeMin: pDesde, sinTerminar: true }),
@@ -100,7 +104,7 @@ export class Almacen {
     const lig = this.ligeras;
     const [dias, ped, todoStore] = await Promise.all([
       this.base.leerDias(F.desde, progreso, F.antesDe),
-      this.base.leerPedidos(F.pedDesde, undefined, { antesDeMin: F.pedAntesDe }),
+      this.sinPedidos ? Promise.resolve([] as FilaPedido[]) : this.base.leerPedidos(F.pedDesde, undefined, { antesDeMin: F.pedAntesDe }),
       lig ? this.base.leerStore() : Promise.resolve(null),
     ]);
     if (lig) {
